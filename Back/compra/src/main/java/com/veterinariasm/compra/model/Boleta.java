@@ -32,6 +32,13 @@ public class Boleta {
     @Schema (description = "fecha de la boleta")
     private Date fecha;
 
+    @Column
+    @Schema (description = "total pagado; se guarda aqui porque el carrito se vacia despues de comprar")
+    private Double total;
+
+    @Column
+    @Schema (description = "cantidad de productos comprados (el carrito se vacia despues de comprar)")
+    private Integer cantidad;
     @ManyToOne
     @JoinColumn(name = "id_carrito")
     @Schema (description = "id del carrito")
