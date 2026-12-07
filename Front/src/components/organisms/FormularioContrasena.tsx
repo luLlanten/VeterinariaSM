@@ -34,21 +34,41 @@ function FormularioContrasena(){
             alert("Debe Ingresar Su Correo");
             return;
         }
-        if (formatoAdmin.test(correo)){
-            setEnviando(true);
-            alert("Datos verificados");
-            setRuta("/cambiar-contrasena");
-            setEnviando(false);
+        const esAdmin = formatoAdmin.test(correo);
+        if (!esAdmin && !formatoNormal.test(correo)){
+            alert("Ingrese Un Correo Valido");
             return;
         }
-        if (formatoNormal.test(correo)){
-            setEnviando(true);
+
+        setEnviando(true);
+        try{
+            // el Back confirma que los datos coinciden con una cuenta registrada
+            const respuesta = await fetch(esAdmin ? "/lobby/verificar/admin" : "/lobby/verificar/user", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    correo: correo.trim(),
+                    nombre: nombre.trim(),
+                    apellido: apellido.trim(),
+                    telefono: Number(telefono),
+                }),
+            });
+            if (!respuesta.ok){
+                throw new Error(`Error HTTP ${respuesta.status}`);
+            }
+            const coincide = (await respuesta.json()) as boolean;
+            if (!coincide){
+                alert("Los datos no coinciden con ninguna cuenta");
+                return;
+            }
             alert("Datos verificados");
             setRuta("/cambiar-contrasena");
+        }catch(error){
+            console.error("Error al verificar los datos", error);
+            alert("Intente nuevamente");
+        }finally{
             setEnviando(false);
-            return;
         }
-        alert("Ingrese Un Correo Valido");
     }
         
 

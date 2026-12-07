@@ -15,9 +15,13 @@ function FormularioNecropsia(){
     const[peso, setPeso] = useState("");
     const[antecedentes, setAntecedentes] = useState("");
     const[hallazgos, setHallazgos] = useState("");
+    const[numeroMascota, setNumeroMascota] = useState("");
+    const[descomposicion, setDescomposicion] = useState("");
+    const[enviando, setEnviando] = useState(false);
 
-    const guardar = (e: React.SubmitEvent<HTMLFormElement>) => {
+    const guardar = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (enviando) return;
 
         if (fechaNecropsia.trim() === ""){
             alert("Debe Ingresar La Fecha De Necropsia");
@@ -75,10 +79,48 @@ function FormularioNecropsia(){
             alert("Debe Ingresar Los Hallazgos");
             return;
         }
+        if (!/^[0-9]+$/.test(numeroMascota)){
+            alert("Ingrese El N° De Mascota (solo numeros)");
+            return;
+        }
+        if (descomposicion.trim() === ""){
+            alert("Debe Ingresar El Grado De Descomposición");
+            return;
+        }
         if (!window.confirm("¿Deseas guardar la ficha de necropsia?")){
             return;
         }
-        alert("Ficha guardada con éxito");
+        const usuarioId = localStorage.getItem("usuarioId");
+        if (usuarioId === null){
+            alert("Debe iniciar sesion para guardar la ficha");
+            return;
+        }
+
+        setEnviando(true);
+        try{
+            const respuesta = await fetch("/ficha/necropsia", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    condicion_corporal_visual: `Especie: ${especie.trim()}, Identificacion: ${identificacion.trim()}, Sexo: ${sexo}, Raza: ${raza.trim()}, Edad estimada: ${edad.trim()}, Peso: ${peso.trim()} kg`,
+                    grado_de_descomposicion: descomposicion.trim(),
+                    antecedentes: antecedentes.trim(),
+                    examen: hallazgos.trim(),
+                    muestra_remitidas: "Sin muestras remitidas",
+                    idUsuario: Number(usuarioId),
+                    idMascota: Number(numeroMascota),
+                }),
+            });
+            if (!respuesta.ok){
+                throw new Error(`Error HTTP ${respuesta.status}`);
+            }
+            alert("Ficha guardada con éxito");
+        }catch(error){
+            console.error("Error al guardar la necropsia", error);
+            alert("No se pudo guardar la ficha de necropsia, intente nuevamente");
+        }finally{
+            setEnviando(false);
+        }
     }
 
     return(
@@ -137,6 +179,26 @@ function FormularioNecropsia(){
                 </div>
 
                 <div className="necropsia-seccion">Datos del animal</div>
+                <div className="row">
+                    <div className="col-12 col-md-4">
+                        <LineaFicha
+                    etiqueta="N° de mascota:"
+                    tipo="text"
+                    nombre="numeroMascota"
+                    valor={numeroMascota}
+                    alCambiar={setNumeroMascota}
+                    />
+                    </div>
+                    <div className="col-12 col-md-8">
+                        <LineaFicha
+                    etiqueta="Grado de descomposición:"
+                    tipo="text"
+                    nombre="descomposicion"
+                    valor={descomposicion}
+                    alCambiar={setDescomposicion}
+                    />
+                    </div>
+                </div>
                 <div className="row">
                     <div className="col-12 col-md-5">
                         <LineaFicha
@@ -230,7 +292,7 @@ function FormularioNecropsia(){
                 <button type="button" className="admin-btn admin-btn-claro" onClick={() => window.print()}>
                     Imprimir Ficha
                 </button>
-                <button type="submit" className="admin-btn">
+                <button type="submit" className="admin-btn" disabled={enviando}>
                     Guardar Ficha
                 </button>
             </div>

@@ -18,6 +18,7 @@ test("El CampoInput renderiza la etiqueta y permite cambiar su valor", () => {
     );
 
     const labelElement = screen.getByText("Correo Electrónico");
+    expect(labelElement).toBeDefined();
     const inputElement = screen.getByRole("textbox");
 
     fireEvent.change(inputElement, { target: { value: "test@correo.com" } });

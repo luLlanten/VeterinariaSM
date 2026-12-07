@@ -1,18 +1,39 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CampoInput from "../molecules/CampoInput";
 import { Link } from "react-router-dom";
 import type { SubmitEvent } from "react";
 
 function FormularioPerfilAdmin(){
-    const [nombre, setNombre] = useState("");
+    const [nombre, setNombre] = useState(localStorage.getItem("usuarioNombre") || "");
     const [apellido, setApellido] = useState("");
     const [telefono, setTelefono] = useState("");
-    const [correo, setCorreo] = useState("");
+    const [correo, setCorreo] = useState(localStorage.getItem("correoUsuario") || "");
     const [contrasena, setContrasena] = useState("");
     const [ruta, setRuta] = useState("");
     const [enviando, setEnviando] = useState(false);
 
     const formatoAdmin = /^[a-zA-Z0-9._-]+@+sanmarcos+\.+cl$/;
+
+    // se cargan los datos actuales de la cuenta desde el Back
+    useEffect(() => {
+        const cargarPerfil = async () => {
+            const usuarioId = localStorage.getItem("usuarioId");
+            if (usuarioId === null) return;
+            try {
+                const respuesta = await fetch(`/lobby/admin/${usuarioId}`);
+                if (!respuesta.ok) {
+                    throw new Error(`Error HTTP ${respuesta.status}`);
+                }
+                const admin = await respuesta.json();
+                setNombre(admin.nombre);
+                setApellido(admin.apellido);
+                setTelefono(String(admin.telefono));
+            } catch (error) {
+                console.error("Error al cargar el perfil", error);
+            }
+        };
+        cargarPerfil();
+    }, []);
 
     const Modificar = async (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -35,8 +56,8 @@ function FormularioPerfilAdmin(){
             alert("Debe Ingresar Su Correo");
             return;
         }
-        if (contrasena.trim() === ""){
-            alert("Debe Ingresar Su Contraseña");
+        if (correo.trim() !== localStorage.getItem("correoUsuario")){
+            alert("El correo de la cuenta no se puede modificar");
             return;
         }
         if (!formatoAdmin.test(correo)){
@@ -44,7 +65,52 @@ function FormularioPerfilAdmin(){
             return;
         }
 
+        const usuarioId = localStorage.getItem("usuarioId");
         setEnviando(true);
+        if (usuarioId !== null){
+            try{
+                const respuesta = await fetch("/lobby/update/admin", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        id: Number(usuarioId),
+                        nombre: nombre.trim(),
+                        apellido: apellido.trim(),
+                        telefono: Number(telefono),
+                    }),
+                });
+                if (!respuesta.ok){
+                    throw new Error(`Error HTTP ${respuesta.status}`);
+                }
+                localStorage.setItem("usuarioNombre", nombre.trim());
+            }catch(error){
+                console.error("Error al actualizar el perfil", error);
+                alert("No se pudo actualizar el perfil, intente nuevamente");
+                setEnviando(false);
+                return;
+            }
+        }
+        if (contrasena.trim() !== ""){
+            if (contrasena.trim().length < 8){
+                alert("La contraseña debe tener al menos 8 caracteres");
+                return;
+            }
+            try{
+                const respuestaClave = await fetch("/lobby/recuperar/admin", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ correo: correo.trim(), contrasena: contrasena.trim() }),
+                });
+                if (!respuestaClave.ok){
+                    throw new Error(`Error HTTP ${respuestaClave.status}`);
+                }
+            }catch(error){
+                console.error("Error al cambiar la contraseña", error);
+                alert("No se pudo cambiar la contraseña, intente nuevamente");
+                setEnviando(false);
+                return;
+            }
+        }
         alert("Perfil de administrador actualizado");
         setRuta("/admin");
         setEnviando(false);
@@ -81,7 +147,7 @@ function FormularioPerfilAdmin(){
                 alCambiar={setCorreo}
             />
             <CampoInput
-                etiqueta="Nueva Contraseña"
+                etiqueta="Nueva Contraseña (opcional)"
                 tipo="password"
                 nombre="contrasena"
                 valor={contrasena}

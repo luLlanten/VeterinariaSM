@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import "../../pages/principal.css";
+import "../../pages/Principal.css";
 
 //Boton de detalle para volver al Catalogo
 

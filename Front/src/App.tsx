@@ -19,9 +19,12 @@ import Carrito from './pages/Carrito'
 import Mascota from './pages/Mascota'
 import OlvideContrasena from './pages/OlvideContrasena'
 import CambiarContrasena from './pages/CambiarContrasena'
-import ModificarPerfil from './pages/PerfilUser'
 import PerfilUser from './pages/PerfilUser'
 import PerfilAdmin from './pages/PerfilAdmin'
+import Citas from './pages/Citas'
+import RutaProtegida from './components/atoms/RutaProtegida'
+
+import DetalleModMed from './pages/DetalleModMed'
 
 function App() {
   return (
@@ -45,7 +48,7 @@ function App() {
       />
       <Route
       path='/admin'
-      element={<PrincipalAdmin/>}
+      element={<RutaProtegida rol="ADMIN"><PrincipalAdmin/></RutaProtegida>}
       />
       <Route
       path='/servicios'
@@ -61,15 +64,19 @@ function App() {
       />
       <Route
       path='/modificaciones'
-      element={<Modificaciones/>}
+      element={<RutaProtegida rol="ADMIN"><Modificaciones/></RutaProtegida>}
       />
       <Route
-      path='/modificacion/:id'
-      element={<DetalleMod/>}
+      path='/modificacion/med/:id'
+      element={<RutaProtegida rol="ADMIN"><DetalleModMed/></RutaProtegida>}
+      />
+      <Route
+      path='/modificacion/serv/:id'
+      element={<RutaProtegida rol="ADMIN"><DetalleMod/></RutaProtegida>}
       />
       <Route
       path='/ficha'
-      element={<Ficha/>}
+      element={<RutaProtegida rol="CLIENTE"><Ficha/></RutaProtegida>}
       /> 
       <Route 
       path='/medicamento/:id' 
@@ -77,11 +84,11 @@ function App() {
       />
       <Route
       path='/agregar'
-      element={<Agregar/>}
+      element={<RutaProtegida rol="ADMIN"><Agregar/></RutaProtegida>}
       />
       <Route
       path='/ficha-real'
-      element={<FichaReal/>}
+      element={<RutaProtegida rol="VETERINARIO"><FichaReal/></RutaProtegida>}
       />
       <Route
       path='/nosotros'
@@ -93,7 +100,7 @@ function App() {
       />
       <Route
       path='/mascota'
-      element={<Mascota/>}
+      element={<RutaProtegida rol="VETERINARIO"><Mascota/></RutaProtegida>}
       />
       <Route
       path='/olvide-contrasena'
@@ -105,11 +112,15 @@ function App() {
       />
       <Route
       path='/perfil'
-      element={<PerfilUser/>}
+      element={<RutaProtegida rol="CLIENTE"><PerfilUser/></RutaProtegida>}
       />
       <Route
       path='/perfil-admin'
-      element={<PerfilAdmin/>}
+      element={<RutaProtegida rol="ADMIN"><PerfilAdmin/></RutaProtegida>}
+      />
+      <Route
+      path='/citas'
+      element={<RutaProtegida rol="CLIENTE"><Citas/></RutaProtegida>}
       />
     </Routes>
     </>

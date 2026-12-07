@@ -1,32 +1,23 @@
-import { Link, useNavigate } from "react-router-dom";
-import type { MouseEvent } from "react";
-import { esperarAgregado } from "../../data/carrito";
+import { Link } from "react-router-dom";
 
 interface BotonProps{
     ruta: string;
-    alAgregar: () => void | Promise<boolean>;
+    alAgregar: () => boolean | void;
 }
 
 
 
 function BotonAgregarCarrito({ruta, alAgregar}: BotonProps){
-    const navegar = useNavigate();
-
-    const agregar = async (e: MouseEvent) => {
-        e.preventDefault();
-        alAgregar();
-        const resultado = await esperarAgregado();
-        if (resultado === false){
-            return;
-        }
-        navegar(ruta);
-    }
-
     return(
         <Link
             to={ruta}
             className="boton-opcion2"
-            onClick={agregar}
+            onClick={(e) => {
+                // si alAgregar devuelve false (validacion fallida) no se navega
+                if (alAgregar() === false) {
+                    e.preventDefault();
+                }
+            }}
         >
             Agregar al carrito
         </Link>

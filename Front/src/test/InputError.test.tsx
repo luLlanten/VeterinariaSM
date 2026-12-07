@@ -18,6 +18,7 @@ test("Falla porque el valor en el evento no coincide con el esperado", () => {
     );
 
     const labelElement = screen.getByText("Correo Electrónico");
+    expect(labelElement).toBeDefined();
     const inputElement = screen.getByRole("textbox");
 
     fireEvent.change(inputElement, { target: { value: "a" } });
