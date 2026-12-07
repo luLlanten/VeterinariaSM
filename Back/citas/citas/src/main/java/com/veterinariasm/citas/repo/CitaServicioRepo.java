@@ -8,5 +8,5 @@ import com.veterinariasm.citas.model.CitaServicio;
 
 @Repository 
 public interface CitaServicioRepo extends JpaRepository<CitaServicio, Integer> {
-
+    CitaServicio findByCita(Cita cita);
 }
