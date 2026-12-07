@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import com.veterinariasm.ficha.dto.UsuarioDTO;
 
-@FeignClient (name = "cliente-lobby")
+@FeignClient (name = "cliente-lobby", path = "/lobby")
 public interface UsuarioClient {
 
     @GetMapping ("/user/{id}")

@@ -3,6 +3,7 @@ package com.veterinariasm.ficha.service;
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.veterinariasm.ficha.client.UsuarioClient;
@@ -21,37 +22,31 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Service 
 public class FichaService {
 
+    @Autowired
     private FichaRepo fichaRepo;
 
-    private  MascotaRepo mascotaRepo;
+    @Autowired
+    private MascotaRepo mascotaRepo;
 
-    private  NecropsiaRepo necropsiaRepo;
+    @Autowired
+    private NecropsiaRepo necropsiaRepo;
 
+    @Autowired
     private UsuarioClient usuarioClient;
 
 
-    @Schema (description = "metodo para crear la ficha")
-    public Boolean crearFicha(FichaDTO ficha){
+    @Schema (description = "metodo para verificar que el usuario exista (se consulta al servicio cliente-lobby)")
+    public Boolean usuarioExiste(Integer idUsuario){
         try{
-            Ficha nuevo = new Ficha();
-            UsuarioDTO usuario= usuarioClient.findUsuarioDTOById(ficha.getUsuarioDTO());
-            if(!usuario.equals(null)){
-                nuevo.setFecha_ficha(new Date());
-                nuevo.setAntecedentes(ficha.getAntecedentes());
-                nuevo.setIdUsuario(usuario.getId());
-                nuevo.setIdMascota(ficha.getMascotaDTO());
-                fichaRepo.save(nuevo);
-                return true;
-            }else{
-                return false;
-            }
+            UsuarioDTO usuario = usuarioClient.findUsuarioDTOById(idUsuario);
+            return usuario != null && usuario.getId() != null;
         }catch (Exception e) {
             return false;
         }
     }
 
-    @Schema (description = "metodo para crear una mascota")
-    public Mascota crearMascota(MascotaDTO mascota, Boolean fichaCreada){
+    @Schema (description = "metodo para crear una mascota, queda asociada al usuario dueño")
+    public Mascota crearMascota(MascotaDTO mascota, Integer idUsuario){
         Mascota nuevo = new Mascota();
         nuevo.setNombre(mascota.getNombre());
         nuevo.setEspecie(mascota.getEspecie());
@@ -59,12 +54,22 @@ public class FichaService {
         nuevo.setTamanio(mascota.getTamaño());
         nuevo.setFecha_ingreso(new Date());
         nuevo.setFecha_alta(null);
-        nuevo.setSexo(nuevo.getSexo());
+        nuevo.setSexo(mascota.getSexo());
         nuevo.setRaza(mascota.getRaza());
-        nuevo.setActivo(mascota.getActivo());
+        nuevo.setActivo(true);
         nuevo.setChip(mascota.getChip());
-        nuevo.setIdUsuario(null);
+        nuevo.setIdUsuario(idUsuario);
         return mascotaRepo.save(nuevo);
+    }
+
+    @Schema (description = "metodo para crear la ficha de una mascota ya creada")
+    public Ficha crearFicha(FichaDTO ficha, Integer idMascota){
+        Ficha nuevo = new Ficha();
+        nuevo.setFecha_ficha(new Date());
+        nuevo.setAntecedentes(ficha.getAntecedentes());
+        nuevo.setIdUsuario(ficha.getUsuarioDTO());
+        nuevo.setIdMascota(idMascota);
+        return fichaRepo.save(nuevo);
     }
 
     @Schema (description = "metodo para crear la necropsia")
@@ -73,6 +78,7 @@ public class FichaService {
         nuevo.setFecha(new Date());
         nuevo.setCondicion_corporal_visual(necropsia.getCondicion_corporal_visual());
         nuevo.setGrado_de_descomposicion(necropsia.getGrado_de_descomposicion());
+        nuevo.setAntecedentes(necropsia.getAntecedentes());
         nuevo.setExamen(necropsia.getExamen());
         nuevo.setMuestra_remitidas(necropsia.getMuestra_remitidas());
         nuevo.setIdUsuario(necropsia.getIdUsuario());
@@ -121,6 +127,7 @@ public class FichaService {
     public void desactivarMascota(Integer id){
         Mascota mascota = mascotaRepo.findById(id).get();
         mascota.setActivo(false);
+        mascotaRepo.save(mascota);
     }
 
     @Schema (description = "metodo para buscar mascota por el id")
