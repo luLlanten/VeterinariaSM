@@ -27,11 +27,12 @@ public class LogService {
     //Users
     public UserDTO setVet(Integer idUser,Integer idAdmin){
         Log log=new Log();
-        log.setMensaje("El usuario "+idUser+"ha sido asignado como veterinario");
+        log.setMensaje("El usuario "+idUser+" ha sido asignado como veterinario");
         log.setRuta("setVet");
         log.setAdminId(idAdmin);
+        UserDTO user=lobbyClient.setVeterinario(idUser);
         repo.save(log);
-        return lobbyClient.setVeterinario(idUser);
+        return user;
     }
 
 
@@ -41,29 +42,35 @@ public class LogService {
         log.setAdminId(idAdmin);
         log.setMensaje("Se han realizado cambios en el medicamento: "+medicamento.getId());
         log.setRuta("updateMed");
-        return catalogoClient.updateMedicamento(medicamento);
+        MedicamentoDTO actualizado=catalogoClient.updateMedicamento(medicamento);
+        repo.save(log);
+        return actualizado;
     }
     public ServicioDTO updateServicios(ServicioDTO servicioDTO, Integer idAdmin){
         Log log=new Log();
         log.setAdminId(idAdmin);
         log.setMensaje("Se han realizado cambios en el servicio: "+servicioDTO.getId());
         log.setRuta("updateServ");
-        return catalogoClient.updateServicios(servicioDTO);
+        ServicioDTO actualizado=catalogoClient.updateServicios(servicioDTO);
+        repo.save(log);
+        return actualizado;
     }
     public MedicamentoDTO createMedicamento( MedicamentoDTO medCreateDTO, Integer idAdmin){
         MedicamentoDTO medicamentoDTO=catalogoClient.createMedicamento(medCreateDTO);
         Log log=new Log();
         log.setAdminId(idAdmin);
-        log.setMensaje("Se ha agregado el medicamento"+medicamentoDTO.getId());
+        log.setMensaje("Se ha agregado el medicamento "+medicamentoDTO.getId());
         log.setRuta("createMed");
+        repo.save(log);
         return medicamentoDTO;
     }
     public ServicioDTO createServicio( ServicioDTO servCreateDTO, Integer idAdmin){
         ServicioDTO servicioDTO=catalogoClient.createServicio(servCreateDTO);
         Log log=new Log();
         log.setAdminId(idAdmin);
-        log.setMensaje("Se ha agregado el servicio"+servicioDTO.getId());
+        log.setMensaje("Se ha agregado el servicio "+servicioDTO.getId());
         log.setRuta("createServ");
+        repo.save(log);
         return servicioDTO;
     }
 

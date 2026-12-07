@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import com.veterinariasm.admin.dto.MedicamentoDTO;
 import com.veterinariasm.admin.dto.ServicioDTO;
 
-@FeignClient (name = "catalogo")
+@FeignClient (name = "catalogo", path = "/catalogo")
 public interface CatalogoClient {
     @PutMapping ("/update/med")
     MedicamentoDTO updateMedicamento(@RequestBody MedicamentoDTO medicamento);
