@@ -31,34 +31,45 @@ public class LobbyService {
     private PasswordEncoder passwordEncoder;
 
 
+    @Schema (description = "el metodo autenticarUser busca el correo y confirma la contrasena; devuelve el user o null")
+    public User autenticarUser(UserDTO userDTO){
+        if (userDTO == null || userDTO.getCorreo() == null || userDTO.getContrasena() == null){
+            return null;
+        }
+        User user = repoUser.findByCorreo(userDTO.getCorreo());
+        if (user != null && Boolean.TRUE.equals(user.getActivo())
+                && passwordEncoder.matches(userDTO.getContrasena(), user.getContrasena())){
+            return user;
+        }
+        return null;
+    }
+
+    @Schema (description = "el metodo autenticarAdmin busca el correo y confirma la contrasena; devuelve el admin o null")
+    public Admin autenticarAdmin(AdminDTO adminDTO){
+        if (adminDTO == null || adminDTO.getCorreo() == null || adminDTO.getContrasena() == null){
+            return null;
+        }
+        Admin admin = repoAdmin.findByCorreo(adminDTO.getCorreo());
+        if (admin != null && Boolean.TRUE.equals(admin.getActivo())
+                && passwordEncoder.matches(adminDTO.getContrasena(), admin.getContrasena())){
+            return admin;
+        }
+        return null;
+    }
+
     @Schema (description = "el metodo loginUser se encarga de que el usuario inicie sesion")
     public Boolean loginUser(UserDTO userDTO){
-        //primero buscara el correo, luego confirmara si la contraseña corresponde con la del usuario del correo
-        User user = repoUser.findByCorreo(userDTO.getCorreo());
-        if (!user.equals(null)){
-            if(passwordEncoder.matches(userDTO.getContrasena(), user.getContrasena())&& user.getActivo()){
-                return true;
-            }else{
-                return false;
-            }
-        }else{
-            return false;
-        } 
+        return autenticarUser(userDTO) != null;
     }
 
     @Schema (description = "el metodo loginAdmin se encarga de que el Admin inicie sesion")
     public Boolean loginAdmin(AdminDTO adminDTO){
-        //primero buscara el correo, luego confirmara si la contraseña corresponde con la del usuario admin del correo
-        Admin user = repoAdmin.findByCorreo(adminDTO.getCorreo());
-        if (!user.equals(null)){
-            if(passwordEncoder.matches(adminDTO.getContrasena(), user.getContrasena())&& user.getActivo()){
-                return true;
-            }else{
-                return false;
-            }
-        }else{
-            return false;
-        } 
+        return autenticarAdmin(adminDTO) != null;
+    }
+
+    @Schema (description = "indica si ya existe un user con ese correo")
+    public Boolean existeUserConCorreo(String correo){
+        return correo != null && repoUser.findByCorreo(correo) != null;
     }
 
     @Schema (description = "el metodo registroUser se encargara de que el user pueda registrarse")
@@ -74,7 +85,7 @@ public class LobbyService {
 
     @Schema (description = "el metodo crearUser se encarga del ingreso de datos del usuario despues del registro")
     public User crearUser(UserDTO userDTO,String numbre,String apellido, String direccion,Integer telefono){
-        if(!userDTO.equals(null)){
+        if(userDTO != null){
             User usuarioNuevo=new User();
             String contraEncriptada= passwordEncoder.encode(userDTO.getContrasena());
             usuarioNuevo.setNombre(numbre);
@@ -105,7 +116,7 @@ public class LobbyService {
     //lo dejare igual que el user por ahora, pero yo creo que faltaria añadir algo mas para validar un admin
     @Schema (description = "el metodo crearAdmin se encarga del ingreso de datos del Admin despues del registro")
     public Admin crearAdmin(AdminDTO adminDTO,String nombre,String apellido,Integer telefono){
-        if(adminDTO.equals(null)){
+        if(adminDTO != null){
             Admin adminNuevo=new Admin();
             String contraEncriptada= passwordEncoder.encode(adminDTO.getContrasena());
             adminNuevo.setCorreo(adminDTO.getCorreo());
@@ -175,12 +186,12 @@ public class LobbyService {
 
     @Schema (description = "el metodo buscarUserPorCorreo se encarga de buscar el user a traves del correo")
     public Optional<User> buscarUserPorCorreo(String correo){
-        return Optional.of(repoUser.findByCorreo(correo));
+        return Optional.ofNullable(repoUser.findByCorreo(correo));
     }
 
     @Schema (description = "el metodo buscarAdminPorCorreo se encarga de buscar el Admin a traves del correo")
     public Optional<Admin> buscarAdminPorCorreo(String correo){
-        return Optional.of(repoAdmin.findByCorreo(correo));
+        return Optional.ofNullable(repoAdmin.findByCorreo(correo));
     }
 
     @Schema (description = "el metodo todosLosUsers se encarga de mostrar todos los users para vista de admin")

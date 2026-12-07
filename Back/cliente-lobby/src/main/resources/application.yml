@@ -21,3 +21,8 @@ eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/
+
+jwt:
+  # clave compartida con cliente-lobby (que firma el token) y el gateway (que lo valida). Minimo 32 caracteres.
+  secret: ${JWT_SECRET:veterinaria-san-marcos-clave-secreta-jwt-2026-dsy1104}
+  minutos: 120
