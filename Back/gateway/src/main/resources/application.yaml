@@ -10,26 +10,32 @@ spring:
               uri: lb://cliente-lobby
               predicates:
                 - Path=/lobby/**
+                - Method=GET,POST,PUT,DELETE,PATCH
             - id: citas
               uri: lb://citas
               predicates:
                 - Path=/citas/**
+                - Method=GET,POST,PUT,DELETE,PATCH
             - id: catalogo
               uri: lb://catalogo
               predicates:
                 - Path=/catalogo/**
+                - Method=GET,POST,PUT,DELETE,PATCH
             - id: admin
               uri: lb://admin
               predicates:
                 - Path=/administracion/**
+                - Method=GET,POST,PUT,DELETE,PATCH
             - id: compra
               uri: lb://compra
               predicates:
                 - Path=/compra/**
+                - Method=GET,POST,PUT,DELETE,PATCH
             - id: ficha
               uri: lb://ficha
               predicates:
                 - Path=/ficha/**
+                - Method=GET,POST,PUT,DELETE,PATCH
           discovery:
             locator:
               enabled: false
@@ -40,3 +46,8 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
 server:
     port: 9090
+
+jwt:
+  # clave compartida con cliente-lobby (que firma el token) y el gateway (que lo valida). Minimo 32 caracteres.
+  secret: ${JWT_SECRET:veterinaria-san-marcos-clave-secreta-jwt-2026-dsy1104}
+  minutos: 120
