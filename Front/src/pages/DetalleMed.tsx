@@ -2,7 +2,7 @@ import { useParams } from "react-router-dom";
 import Navbar from "../components/organisms/Navbar";
 import Footer from "../components/organisms/Footer";
 import BotonAgregarCarrito from "../components/atoms/BotonAgregarCarrito";
-import { agregarAlCarrito } from "../data/carrito";
+import { agregarAlCarrito, obtenerCarrito } from "../data/carrito";
 import BotonVolverCatalogo from "../components/atoms/BotonVolverCatologo";
 import "../pages/Principal.css"
 import { useEffect, useState } from "react";
@@ -17,11 +17,12 @@ import { useEffect, useState } from "react";
 function DetalleMed(){
     const [medicamento,setMedicamento]=useState<Med>()
     const [cargando, setCargando] = useState(true)
+    const [cantidad, setCantidad] = useState("1")
     const {id} = useParams();
     useEffect(()=>{
         const cargarMedicamento=async()=>{
             try{
-            const respuesta = await fetch(`http://localhost:9090/catalogo/medicamentos/${id}`)
+            const respuesta = await fetch(`/catalogo/medicamentos/${id}`)
             if (!respuesta.ok){
                 return(
                     <>
@@ -44,13 +45,26 @@ function DetalleMed(){
         }
     }
     cargarMedicamento()
-})
-    const agregar = () => {
+},[id])
+    const agregar = (): boolean => {
         if(!medicamento){
-                    alert("El servicio ya esta no disponible")
-                    return
+                    alert("El medicamento ya no esta disponible")
+                    return false
                 }
-        agregarAlCarrito(medicamento.id.toString(), medicamento.nombre, medicamento.precio, medicamento.imagen);
+        const unidades = Number(cantidad)
+        if(!Number.isInteger(unidades) || unidades < 1){
+            alert("Ingrese una cantidad valida")
+            return false
+        }
+        // se descuentan las unidades que ya estan en el carrito
+        const enCarrito = obtenerCarrito().find(item => item.id === "medicamento-"+medicamento.id)
+        const disponibles = medicamento.cantidad - (enCarrito ? enCarrito.cantidad : 0)
+        if(unidades > disponibles){
+            alert(`Solo quedan ${disponibles} unidades disponibles`)
+            return false
+        }
+        agregarAlCarrito("medicamento-"+medicamento.id, medicamento.nombre, medicamento.precio, medicamento.imagen, unidades);
+        return true
     }
 
     return(
@@ -74,10 +88,32 @@ function DetalleMed(){
                     <p className="mb-1">{medicamento.categoria}</p>
                     <h2>{medicamento.nombre}</h2>
                     <p className="fs-3 fw-bold">${medicamento.precio}</p>
-                    <div className="d-flex gap-2">
+                    {medicamento.cantidad > 0 ? (
+                        <>
+                        <p className="mb-2">Disponibles: {medicamento.cantidad}</p>
+                        <div className="mb-3" style={{maxWidth:"140px"}}>
+                            <label htmlFor="cantidad" className="form-label">Cantidad:</label>
+                            <input
+                                id="cantidad"
+                                type="number"
+                                min={1}
+                                max={medicamento.cantidad}
+                                className="form-control"
+                                value={cantidad}
+                                onChange={(e) => setCantidad(e.target.value)}
+                            />
+                        </div>
+                        <div className="d-flex gap-2">
+                            <BotonVolverCatalogo ruta="/medicamentos"/>
+                            <BotonAgregarCarrito ruta="/carrito" alAgregar={agregar}/>
+                        </div>
+                        </>
+                    ) : (
+                        <>
+                        <p className="fw-bold text-danger">Sin stock</p>
                         <BotonVolverCatalogo ruta="/medicamentos"/>
-                        <BotonAgregarCarrito ruta="/carrito" alAgregar={agregar}/>
-                    </div>
+                        </>
+                    )}
                 </div></>}
             </div>
             )}

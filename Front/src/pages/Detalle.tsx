@@ -20,7 +20,7 @@ function Detalle(){
     useEffect(()=>{
         const cargarServicio=async()=>{
         try{    
-        const respuesta = await fetch(`http://localhost:9090/catalogo/servicios/${id}`)
+        const respuesta = await fetch(`/catalogo/servicios/${id}`)
             if (!respuesta.ok){
                 return(
                     <>
@@ -44,12 +44,15 @@ function Detalle(){
         }
     }
     cargarServicio()
-    })
+    },[id])
     const agregar = () => {
                 if(!servicio){
                     alert("El servicio ya esta no disponible")
                     return
-                }agregarAlCarrito(servicio.id.toString(), servicio.nombre, servicio.precio, servicio.imagen);
+                }
+                localStorage.setItem("servicioSeleccionado", servicio.nombre);
+                localStorage.setItem("servicioId", servicio.id.toString());
+                agregarAlCarrito("servicio-"+servicio.id, servicio.nombre, servicio.precio, servicio.imagen);
                 
             }
 

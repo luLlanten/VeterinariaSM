@@ -47,8 +47,13 @@ public class FichaController {
     @PostMapping("/crear")
     public ResponseEntity<Mascota> crearFichaMascota(@RequestBody FichaCompletaDTO ficha) {
         try{
-            Boolean creado = fichaService.crearFicha(ficha.getFicha());
-            Mascota mascota = fichaService.crearMascota(ficha.getMascota(), creado);
+            Integer idUsuario = ficha.getFicha().getUsuarioDTO();
+            if (!fichaService.usuarioExiste(idUsuario)){
+                return ResponseEntity.notFound().build();
+            }
+            //primero se crea la mascota para tener su id y luego la ficha que la referencia
+            Mascota mascota = fichaService.crearMascota(ficha.getMascota(), idUsuario);
+            fichaService.crearFicha(ficha.getFicha(), mascota.getId());
             return ResponseEntity.ok(mascota);
         }catch(Exception e){
             return ResponseEntity.badRequest().build();

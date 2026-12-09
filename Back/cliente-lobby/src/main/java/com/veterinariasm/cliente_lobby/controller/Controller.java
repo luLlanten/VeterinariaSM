@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,15 +20,19 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.veterinariasm.cliente_lobby.dto.AdminDTO;
 import com.veterinariasm.cliente_lobby.dto.AdminRegistroDTO;
+import com.veterinariasm.cliente_lobby.dto.LoginRespuestaDTO;
 import com.veterinariasm.cliente_lobby.dto.UserDTO;
+import com.veterinariasm.cliente_lobby.dto.VerificarDTO;
 import com.veterinariasm.cliente_lobby.dto.UserRegistroDTO;
 import com.veterinariasm.cliente_lobby.model.Admin;
 import com.veterinariasm.cliente_lobby.model.User;
+import com.veterinariasm.cliente_lobby.security.JwtUtil;
 import com.veterinariasm.cliente_lobby.service.LobbyService;
 
 
@@ -37,6 +42,9 @@ import com.veterinariasm.cliente_lobby.service.LobbyService;
 @Tag(name = "Usuarios y administradores", description = "Registro, inicio de sesión, perfil y recuperación de contraseña de clientes, veterinarios y administradores.")
 public class Controller {
     @Autowired
+    private JwtUtil jwtUtil;
+
+    @Autowired
     private LobbyService service;
 
     @Operation(summary = "Iniciar sesión (usuario)", description = "Valida correo y contraseña de un cliente o veterinario. Devuelve true si son correctas y la cuenta está activa; false en caso contrario.")
@@ -45,34 +53,58 @@ public class Controller {
             @ApiResponse(responseCode = "400", description = "Solicitud inválida")
     })
     @PostMapping ("/login")
-    public ResponseEntity<Boolean> loginUser(@RequestBody UserDTO userDTO){
+    public ResponseEntity<LoginRespuestaDTO> loginUser(@RequestBody UserDTO userDTO){
         try{
-            Boolean v=service.loginUser(userDTO);
-            if (v)
-                {
-                    return ResponseEntity.ok(true);
-                }else{
-                    return ResponseEntity.ok(false);
-                }
+            User user=service.autenticarUser(userDTO);
+            if (user==null){
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            String rol=Boolean.TRUE.equals(user.getTipo()) ? "VETERINARIO" : "CLIENTE";
+            String token=jwtUtil.generar(user.getId(), user.getCorreo(), rol);
+            return ResponseEntity.ok(new LoginRespuestaDTO(token, user.getId(), user.getNombre(), rol));
         }catch(Exception e){
-            return ResponseEntity.badRequest().body(false);
+            return ResponseEntity.badRequest().build();
         }
     }
-    @Operation(summary = "Iniciar sesión (administrador)", description = "Valida correo y contraseña de un administrador. Devuelve true si son correctas y la cuenta está activa.")
+    @Operation(summary = "Iniciar sesión (administrador)", description = "Valida correo y contraseña de un administrador. Si son correctas devuelve un token JWT con rol ADMIN; si no, responde 401.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Operación exitosa"),
             @ApiResponse(responseCode = "400", description = "Solicitud inválida")
     })
     @PostMapping ("/login/admin")
-    public ResponseEntity<Boolean> loginAdmin(@RequestBody AdminDTO userDTO){
+    public ResponseEntity<LoginRespuestaDTO> loginAdmin(@RequestBody AdminDTO userDTO){
         try{
-            Boolean v=service.loginAdmin(userDTO);
-            if (v)
-                {
-                    return ResponseEntity.ok(true);
-                }else{
-                    return ResponseEntity.ok(false);
-                }
+            Admin admin=service.autenticarAdmin(userDTO);
+            if (admin==null){
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            String token=jwtUtil.generar(admin.getId(), admin.getCorreo(), "ADMIN");
+            return ResponseEntity.ok(new LoginRespuestaDTO(token, admin.getId(), admin.getNombre(), "ADMIN"));
+        }catch(Exception e){
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    @Operation(summary = "Verificar datos de una cuenta", description = "Usado al recuperar la contraseña: confirma que correo, nombre, apellido y teléfono coinciden con una cuenta. Para un administrador usar /verificar/admin.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Operación exitosa"),
+            @ApiResponse(responseCode = "400", description = "Solicitud inválida")
+    })
+    @PostMapping ("/verificar/user")
+    public ResponseEntity<Boolean> verificarUser(@RequestBody VerificarDTO datos){
+        try{
+            User user=service.buscarUserPorCorreo(datos.getCorreo()).orElse(null);
+            boolean coincide=user!=null && user.getNombre().equals(datos.getNombre()) && user.getApellido().equals(datos.getApellido()) && user.getTelefono().equals(datos.getTelefono());
+            return ResponseEntity.ok(coincide);
+        }catch(Exception e){
+            return ResponseEntity.badRequest().body(false);
+        }
+    }
+    @PostMapping ("/verificar/admin")
+    public ResponseEntity<Boolean> verificarAdmin(@RequestBody VerificarDTO datos){
+        try{
+            Admin admin=service.buscarAdminPorCorreo(datos.getCorreo()).orElse(null);
+            boolean coincide=admin!=null && admin.getNombre().equals(datos.getNombre()) && admin.getApellido().equals(datos.getApellido()) && admin.getTelefono().equals(datos.getTelefono());
+            return ResponseEntity.ok(coincide);
         }catch(Exception e){
             return ResponseEntity.badRequest().body(false);
         }
@@ -236,7 +268,8 @@ public class Controller {
             @ApiResponse(responseCode = "400", description = "Solicitud inválida"),
             @ApiResponse(responseCode = "404", description = "Recurso no encontrado")
     })
-    @PatchMapping ("/user/veterinario/{id}")
+    // acepta PATCH y POST: el cliente Feign por defecto no soporta PATCH
+    @RequestMapping (value = "/user/veterinario/{id}", method = {RequestMethod.PATCH, RequestMethod.POST})
     public ResponseEntity<User> setVeterinario(@Parameter(description = "Id del usuario") @PathVariable Integer id){
         try {
             User user=service.setearVeterinario(id);
@@ -257,7 +290,7 @@ public class Controller {
             @ApiResponse(responseCode = "404", description = "Recurso no encontrado")
     })
     @PatchMapping ("/recuperar/user")
-    public ResponseEntity<Void> recuperarUser(UserDTO user){
+    public ResponseEntity<Void> recuperarUser(@RequestBody UserDTO user){
         try {
             service.cambiarContraUser(user);
             return ResponseEntity.noContent().build();
@@ -271,7 +304,7 @@ public class Controller {
             @ApiResponse(responseCode = "404", description = "Recurso no encontrado")
     })
     @PatchMapping ("/recuperar/admin")
-    public ResponseEntity<Void> recuperarAdmin(AdminDTO user){
+    public ResponseEntity<Void> recuperarAdmin(@RequestBody AdminDTO user){
         try {
             service.cambiarContraAdmin(user);
             return ResponseEntity.noContent().build();

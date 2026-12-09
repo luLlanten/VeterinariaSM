@@ -18,6 +18,7 @@ test("Renderiza la etiqueta y el input correctamente", () => {
     );
 
     const labelElement = screen.getByText("Correo Electrónico");
+    expect(labelElement).toBeDefined();
     const inputElement = screen.getByRole("textbox");
 
     fireEvent.change(inputElement, { target: { value: "a" } });

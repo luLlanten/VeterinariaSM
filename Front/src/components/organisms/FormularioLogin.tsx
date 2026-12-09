@@ -1,3 +1,4 @@
+import { guardarSesion } from "../../data/token";
 import { useState, type FormEvent } from "react";
 import CampoInput from "../molecules/CampoInput";
 import { Link } from "react-router-dom";
@@ -10,6 +11,13 @@ function FormularioLogin() {
 
   const formatoNormal = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
   const formatoAdmin = /^[a-zA-Z0-9._-]+@sanmarcos\.cl$/;
+
+  interface RespuestaLogin {
+    token: string;
+    id: number;
+    nombre: string;
+    rol: string;
+  }
 
   const Login = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -32,23 +40,6 @@ function FormularioLogin() {
       return;
     }
 
-    const datosGuardados = JSON.parse(localStorage.getItem("datosUsuario") || "null");
-    if (datosGuardados && datosGuardados.modificado) {
-      if (
-        datosGuardados.correo === correo.trim() &&
-        datosGuardados.contrasena === contrasena.trim()
-      ) {
-        localStorage.setItem("usuarioLogueado", "true");
-        localStorage.setItem("correoUsuario", correo.trim());
-        alert("Ingreso correcto");
-        setRuta(esAdmin ? "/admin" : "/");
-        return;
-      } else {
-        alert("Contraseña incorrecta, intente otra vez");
-        return;
-      }
-    }
-
     const url = esAdmin ? "/lobby/login/admin" : "/lobby/login";
 
     setEnviando(true);
@@ -62,21 +53,19 @@ function FormularioLogin() {
         }),
       });
 
+      if (respuesta.status === 401) {
+        alert("Contraseña incorrecta, intente otra vez");
+        return;
+      }
       if (!respuesta.ok) {
         throw new Error(`Error HTTP ${respuesta.status}`);
       }
 
-      const dto = (await respuesta.json()) as boolean;
-
-      if (!dto) {
-        alert("Contraseña incorrecta, intente otra vez");
-        return;
-      }
-
-      localStorage.setItem("usuarioLogueado", "true");
-      localStorage.setItem("correoUsuario", correo.trim());
+      // el Back devuelve el token con el rol; se guarda para enviarlo en las siguientes llamadas
+      const sesion = (await respuesta.json()) as RespuestaLogin;
+      guardarSesion(sesion.token, sesion.id, sesion.nombre, correo.trim(), sesion.rol);
       alert("Ingreso correcto");
-      setRuta(esAdmin ? "/admin" : "/");
+      setRuta(sesion.rol === "ADMIN" ? "/admin" : "/");
     } catch (error) {
       console.error("Error al ingresar", error);
       alert("Intente ingresar nuevamente");

@@ -1,4 +1,4 @@
-import React, {useState, type FormEvent} from "react";
+import {useState, type FormEvent} from "react";
 import CampoInput from "../molecules/CampoInput";
 import { Link } from "react-router-dom";
 
@@ -100,7 +100,6 @@ function FormularioRegistro(){
 
         localStorage.setItem("datosUsuario", JSON.stringify({
             correo: correo.trim(),
-            contrasena: contrasena2.trim(),
             nombre: nombre.trim(),
             apellido: apellido.trim(),
             direccion: direccion.trim(),

@@ -20,13 +20,13 @@ function guardarCarrito(items: ItemCarrito[]) {
     localStorage.setItem(CLAVE, JSON.stringify(items));
 }
 
-export function agregarAlCarrito(id: string, titulo: string, precio: number, imagen: string) {
+export function agregarAlCarrito(id: string, titulo: string, precio: number, imagen: string, cantidad: number = 1) {
     const items = obtenerCarrito();
     const existente = items.find(item => item.id === id);
     if (existente) {
-        existente.cantidad = existente.cantidad + 1;
+        existente.cantidad = existente.cantidad + cantidad;
     } else {
-        items.push({ id, titulo, precio, imagen, cantidad: 1 });
+        items.push({ id, titulo, precio, imagen, cantidad });
     }
     guardarCarrito(items);
 }

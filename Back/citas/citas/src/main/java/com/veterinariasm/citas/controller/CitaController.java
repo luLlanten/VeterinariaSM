@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import com.veterinariasm.citas.dto.CitaDetalleDTO;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -131,6 +132,20 @@ public class CitaController {
             return ResponseEntity.ok(buscar);
         }catch(Exception e){
             return ResponseEntity.noContent().build();
+        }
+    }
+
+    @Operation(summary = "Citas de un usuario con el detalle", description = "Devuelve las citas del usuario junto con el servicio contratado en cada una.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Operación exitosa"),
+            @ApiResponse(responseCode = "400", description = "Solicitud inválida")
+    })
+    @GetMapping("/user/{id}/detalle")
+    public ResponseEntity<List<CitaDetalleDTO>> buscarDetallePorUsuario(@PathVariable Integer id) {
+        try{
+            return ResponseEntity.ok(citaService.buscarDetallePorUsuario(id));
+        }catch(Exception e){
+            return ResponseEntity.badRequest().build();
         }
     }
 

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 interface BotonProps{
     ruta: string;
-    alAgregar: () => void;
+    alAgregar: () => boolean | void;
 }
 
 
@@ -12,7 +12,12 @@ function BotonAgregarCarrito({ruta, alAgregar}: BotonProps){
         <Link
             to={ruta}
             className="boton-opcion2"
-            onClick={alAgregar}
+            onClick={(e) => {
+                // si alAgregar devuelve false (validacion fallida) no se navega
+                if (alAgregar() === false) {
+                    e.preventDefault();
+                }
+            }}
         >
             Agregar al carrito
         </Link>

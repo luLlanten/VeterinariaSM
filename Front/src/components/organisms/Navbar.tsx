@@ -1,18 +1,16 @@
-import { useState, useEffect } from "react"
+import { cerrarSesion, obtenerRol, sesionVigente } from "../../data/token";
+import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 
 
 function Navbar(){
-    const [sesionIniciada, setSesionIniciada] = useState(false);
+    const [sesionIniciada, setSesionIniciada] = useState(sesionVigente());
+    const esAdmin = sesionIniciada && obtenerRol() === "ADMIN";
+    const esPersonal = esAdmin || (sesionIniciada && obtenerRol() === "VETERINARIO");
     const navigate = useNavigate();
 
-    useEffect(() => {
-        const logueado = localStorage.getItem("usuarioLogueado") === "true";
-        setSesionIniciada(logueado);
-    }, []);
-
-    const cerrarSesion = () => {
-        localStorage.removeItem("usuarioLogueado");
+    const salir = () => {
+        cerrarSesion();
         setSesionIniciada(false);
         alert("La sesión se ha cerrado");
         navigate("/");
@@ -38,8 +36,17 @@ function Navbar(){
                             </>
                         ) : (
                             <>
-                                <li className="nav-item"><Link className="nav-link" to={"/perfil"}>Modificar Perfil</Link></li>
-                                <li className="nav-item"><button type="button" className="boton-cuenta" style={{ border: "none" }} onClick={cerrarSesion}>Cerrar Sesion</button></li>
+                                {esPersonal && (
+                                    <>
+                                    <li className="nav-item"><Link className="nav-link" to={"/mascota"}>Mascotas</Link></li>
+                                    <li className="nav-item"><Link className="nav-link" to={"/ficha-real"}>Necropsia</Link></li>
+                                    </>
+                                )}
+                                {esAdmin && (
+                                    <li className="nav-item"><Link className="nav-link" to={"/admin"}>Panel Admin</Link></li>
+                                )}
+                                <li className="nav-item"><Link className="nav-link" to={esAdmin ? "/perfil-admin" : "/perfil"}>Modificar Perfil</Link></li>
+                                <li className="nav-item"><button type="button" className="boton-cuenta" style={{ border: "none" }} onClick={salir}>Cerrar Sesion</button></li>
                             </>
                         )}
                     </ul>

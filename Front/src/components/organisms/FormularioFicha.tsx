@@ -11,10 +11,15 @@ function FormularioFicha(){
     const[identificacion, setIdentificacion] = useState("");
     const[sexo, setSexo] = useState("Macho");
     const[antecedentes, setAntecedentes] = useState("");
+    const[nombreMascota, setNombreMascota] = useState("");
+    const[raza, setRaza] = useState("");
+    const[medicamento, setMedicamento] = useState("");
     const[ruta, setRuta] = useState("");
+    const[enviando, setEnviando] = useState(false);
 
-    const guardar = (e: React.SubmitEvent<HTMLFormElement>) => {
+    const guardar = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (enviando) return;
 
         if (propietario.trim() === ""){
             alert("Debe Ingresar El Propietario");
@@ -40,6 +45,18 @@ function FormularioFicha(){
             alert("Debe Ingresar La Identificacion");
             return;
         }
+        if (identificacion.trim().length > 10){
+            alert("La identificacion no puede tener mas de 10 caracteres");
+            return;
+        }
+        if (nombreMascota.trim() === ""){
+            alert("Debe Ingresar El Nombre De La Mascota");
+            return;
+        }
+        if (raza.trim() === ""){
+            alert("Debe Ingresar La Raza");
+            return;
+        }
         if (sexo.trim() === ""){
             alert("Debe Ingresar El Sexo");
             return;
@@ -48,8 +65,44 @@ function FormularioFicha(){
             alert("Debe Ingresar Los Antecedentes");
             return;
         }
-        alert("Ficha guardada con exito");
-        setRuta("/citas");
+        const usuarioId = localStorage.getItem("usuarioId");
+        if (usuarioId === null){
+            alert("Debe iniciar sesion para guardar la ficha");
+            return;
+        }
+
+        setEnviando(true);
+        try{
+            const respuesta = await fetch("/ficha/crear", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    ficha: {
+                        antecedentes: medicamento.trim() === "" ? antecedentes.trim() : `${antecedentes.trim()} | Medicamento: ${medicamento.trim()}`,
+                        usuarioDTO: Number(usuarioId),
+                    },
+                    mascota: {
+                        nombre: nombreMascota.trim(),
+                        especie: especie.trim(),
+                        sexo: sexo === "Macho",
+                        raza: raza.trim(),
+                        chip: identificacion.trim(),
+                    },
+                }),
+            });
+            if (!respuesta.ok){
+                throw new Error(`Error HTTP ${respuesta.status}`);
+            }
+            const mascota = (await respuesta.json()) as { id: number };
+            localStorage.setItem("mascotaId", String(mascota.id));
+            alert("Ficha guardada con exito");
+            setRuta("/citas");
+        }catch(error){
+            console.error("Error al guardar la ficha", error);
+            alert("No se pudo guardar la ficha, intente nuevamente");
+        }finally{
+            setEnviando(false);
+        }
     }
 
     return(
@@ -75,6 +128,20 @@ function FormularioFicha(){
             valor={direccion}
             alCambiar={setDireccion}
             />
+            <LineaFicha
+            etiqueta="Nombre de la mascota:"
+            tipo="text"
+            nombre="nombreMascota"
+            valor={nombreMascota}
+            alCambiar={setNombreMascota}
+            />
+            <LineaFicha
+            etiqueta="Medicamento:"
+            tipo="text"
+            nombre="medicamento"
+            valor={medicamento}
+            alCambiar={setMedicamento}
+            />
             <div className="row">
                 <div className="col-12 col-md-5">
                     <LineaFicha
@@ -98,6 +165,15 @@ function FormularioFicha(){
 
             <div className="titulo_seccion">Características generales</div>
             <div className="row">
+                <div className="col-12 col-md-4">
+                    <LineaFicha
+                    etiqueta="Raza:"
+                    tipo="text"
+                    nombre="raza"
+                    valor={raza}
+                    alCambiar={setRaza}
+                    />
+                </div>
                 <div className="col-12 col-md-4">
                     <div className="lineas_escritura">
                         <label>SEXO:</label>
@@ -130,7 +206,7 @@ function FormularioFicha(){
                 <button type="button" className="boton-opcion2" onClick={() => window.print()}>
                     Imprimir Ficha
                 </button>
-                <button type="submit" className="boton-opcion2">
+                <button type="submit" className="boton-opcion2" disabled={enviando}>
                     Guardar Ficha
                 </button>
                 {ruta !== "" && (

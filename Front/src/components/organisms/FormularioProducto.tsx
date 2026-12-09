@@ -1,4 +1,4 @@
-import React, {useState, type FormEvent} from "react";
+import {useState, type FormEvent} from "react";
 import { Link } from "react-router-dom";
 import CampoInput from "../molecules/CampoInput";
 
@@ -70,8 +70,9 @@ function FormularioProducto(){
             return;
         }finally {
         setEnviando(false);
+        }
         alert("Producto guardado con exito");
-        }}
+        }
         if(tipo==="Servicio"){
         try {
             const respuesta = await fetch(
@@ -96,8 +97,9 @@ function FormularioProducto(){
             return;
         }finally {
         setEnviando(false);
+        }
         alert("Producto guardado con exito");
-        }}
+        }
     }
 
     return(

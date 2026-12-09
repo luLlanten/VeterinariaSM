@@ -34,16 +34,16 @@ public class CompraController {
     @Autowired 
     private CompraService service;
 
-    @Operation(summary = "Crear carrito", description = "Crea el carrito de un usuario si aún no tiene uno.")
+    @Operation(summary = "Crear carrito", description = "Crea un carrito vacío (total 0) y lo devuelve para que el Front guarde su id.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Sin contenido"),
+            @ApiResponse(responseCode = "200", description = "Operación exitosa"),
             @ApiResponse(responseCode = "400", description = "Solicitud inválida")
     })
     @PostMapping ("/crear")
-    public ResponseEntity<Void> crearCarrito(){
+    public ResponseEntity<Carrito> crearCarrito(){
         try {
-            service.crearCarrito();
-            return ResponseEntity.noContent().build();
+            Carrito carrito=service.crearCarrito();
+            return ResponseEntity.ok(carrito);
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
         }
@@ -55,13 +55,14 @@ public class CompraController {
             @ApiResponse(responseCode = "404", description = "Recurso no encontrado")
     })
     @PostMapping ("/comprar")
-    public ResponseEntity<Void> comprar(@RequestBody Carrito carrito){
+    public ResponseEntity<String> comprar(@RequestBody Carrito carrito){
         try{
             service.comprar(carrito);
             service.vaciarCarrito(carrito.getId());
             return ResponseEntity.ok().build();
         }catch(Exception e){
-            return ResponseEntity.notFound().build();
+            //el mensaje explica el motivo (por ejemplo, stock insuficiente) para mostrarlo en el Front
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 

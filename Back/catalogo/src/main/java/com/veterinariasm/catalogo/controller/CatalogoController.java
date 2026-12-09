@@ -11,6 +11,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.veterinariasm.catalogo.dto.MedicamentoDTO;
@@ -119,7 +121,8 @@ public class CatalogoController {
             @ApiResponse(responseCode = "400", description = "Solicitud inválida"),
             @ApiResponse(responseCode = "404", description = "Recurso no encontrado")
     })
-    @PatchMapping ("/med-stock/{id}")
+    // acepta PATCH y POST: el cliente Feign por defecto no soporta PATCH
+    @RequestMapping (value = "/med-stock/{id}", method = {RequestMethod.PATCH, RequestMethod.POST})
     public ResponseEntity<Void> stockMedicamento(@Parameter(description = "Id del medicamento") @PathVariable Integer id){
         try {
             Medicamento medicamento=service.stockMedicamento(id);
@@ -207,6 +210,34 @@ public class CatalogoController {
                 Servicios servicio=service.createServicio(servCreateDTO);
                 return ResponseEntity.ok(servicio);
             }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    @Operation(summary = "Eliminar medicamento (admin)", description = "Elimina el medicamento con el id indicado.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Operación exitosa"),
+            @ApiResponse(responseCode = "400", description = "Solicitud inválida")
+    })
+    @DeleteMapping ("/medicamentos/borrar/{id}")
+    public ResponseEntity<Void> deleteMedicamento(@Parameter(description = "Id del medicamento") @PathVariable Integer id){
+        try {
+            service.deleteMed(id);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    @Operation(summary = "Eliminar servicio (admin)", description = "Elimina el servicio con el id indicado.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Operación exitosa"),
+            @ApiResponse(responseCode = "400", description = "Solicitud inválida")
+    })
+    @DeleteMapping ("/servicios/borrar/{id}")
+    public ResponseEntity<Void> deleteServicio(@Parameter(description = "Id del servicio") @PathVariable Integer id){
+        try {
+            service.deleteServ(id);
+            return ResponseEntity.ok().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
         }

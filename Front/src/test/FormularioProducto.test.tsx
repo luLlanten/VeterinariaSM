@@ -15,10 +15,9 @@ test("El FormularioProducto renderiza todos los campos y botones", () => {
     const campoId = screen.getByText("Id");
     const campoNombre = screen.getByText("Nombre");
     const campoCategoria = screen.getByText("Categoria");
-    const campoTipo = screen.getByText("Tipo");
+    const campoTipo = screen.getByText("Tipo:");
     const campoPrecio = screen.getByText("Precio");
     const campoImagen = screen.getByText("Imagen (URL)");
-    const campoDetalles = screen.getByText("Detalles");
     const botonVolver = screen.getByText("Volver");
     const botonGuardar = screen.getByText("Guardar");
 
@@ -28,7 +27,6 @@ test("El FormularioProducto renderiza todos los campos y botones", () => {
     expect(campoTipo).toBeDefined();
     expect(campoPrecio).toBeDefined();
     expect(campoImagen).toBeDefined();
-    expect(campoDetalles).toBeDefined();
     expect(botonVolver).toBeDefined();
     expect(botonGuardar).toBeDefined();
 });

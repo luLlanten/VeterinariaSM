@@ -33,21 +33,37 @@ function FormularioNuevaContrasena(){
             alert("Las Contraseñas No Coinciden");
             return;
         }
-        if (formatoAdmin.test(correo)){
-            setEnviando(true);
-            alert("Contraseña actualizada");
-            setRuta("/login");
-            setEnviando(false);
+        if (nuevaContrasena.length < 8){
+            alert("La contraseña debe tener al menos 8 caracteres");
             return;
         }
-        if (formatoNormal.test(correo)){
-            setEnviando(true);
-            alert("Contraseña actualizada");
-            setRuta("/login");
-            setEnviando(false);
+        const esAdmin = formatoAdmin.test(correo);
+        if (!esAdmin && !formatoNormal.test(correo)){
+            alert("Ingrese Un Correo Valido");
             return;
         }
-        alert("Ingrese Un Correo Valido");
+
+        setEnviando(true);
+        try{
+            const respuesta = await fetch(esAdmin ? "/lobby/recuperar/admin" : "/lobby/recuperar/user", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    correo: correo.trim(),
+                    contrasena: nuevaContrasena.trim(),
+                }),
+            });
+            if (!respuesta.ok){
+                throw new Error(`Error HTTP ${respuesta.status}`);
+            }
+            alert("Contraseña actualizada");
+            setRuta("/login");
+        }catch(error){
+            console.error("Error al cambiar la contraseña", error);
+            alert("No se pudo actualizar la contraseña, intente nuevamente");
+        }finally{
+            setEnviando(false);
+        }
     }
         
 

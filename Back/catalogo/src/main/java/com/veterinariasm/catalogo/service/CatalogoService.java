@@ -39,14 +39,12 @@ public class CatalogoService {
 
     //esto se aplica por cada medicamento comprado
     public Medicamento stockMedicamento(Integer id){
-        Medicamento medicamento=medRepo.findById(id).get();
-        if (!medicamento.equals(null)){
-            medicamento.setCantidad(medicamento.getCantidad()-1);
-            return medRepo.save(medicamento);
+        Medicamento medicamento=medRepo.findById(id).orElseThrow(()->new IllegalArgumentException("No existe el medicamento "+id));
+        if (medicamento.getCantidad()==null || medicamento.getCantidad()<=0){
+            throw new IllegalStateException("Sin stock de "+medicamento.getNombre());
         }
-        else{
-            return medicamento;
-        }
+        medicamento.setCantidad(medicamento.getCantidad()-1);
+        return medRepo.save(medicamento);
     }
 
     //procedimientos para admin
@@ -58,6 +56,12 @@ public class CatalogoService {
             medicamento2.setCantidad(medicamento.getCantidad());
             medicamento2.setPrecio(medicamento.getPrecio());
             medicamento2.setCategoria(medicamento.getCategoria());
+            if(medicamento.getCantidad()!=null){
+                medicamento2.setCantidad(medicamento.getCantidad());
+            }
+            if(medicamento.getImagen()!=null){
+                medicamento2.setImagen(medicamento.getImagen());
+            }
             return medRepo.save(medicamento2);
         }else{
             return medicamento2;
@@ -69,6 +73,9 @@ public class CatalogoService {
             servicio.setCategoria(servicioDTO.getCategoria());
             servicio.setNombre(servicioDTO.getNombre());
             servicio.setPrecio(servicioDTO.getPrecio());
+            if(servicioDTO.getImagen()!=null){
+                servicio.setImagen(servicioDTO.getImagen());
+            }
             return servRepo.save(servicio);
         }else{
             return servicio;

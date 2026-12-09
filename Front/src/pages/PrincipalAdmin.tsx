@@ -1,9 +1,68 @@
 import { Link } from "react-router-dom"
+import { useEffect, useState } from "react"
 import Footer from "../components/organisms/Footer"
 import "../pages/Admin.css"
 import AdminNavbar from "../components/organisms/AdminNavbar"
 
+interface Cuenta{
+    id:number;
+    nombre:string;
+    apellido:string;
+    correo:string;
+    tipo?:boolean;
+}
+
 function PrincipalAdmin(){
+    const [usuarios,setUsuarios]=useState<Cuenta[]>([])
+    const [admins,setAdmins]=useState<Cuenta[]>([])
+    const [cargando,setCargando]=useState(true)
+
+    const [recarga,setRecarga]=useState(0)
+
+    useEffect(()=>{
+        const cargarCuentas=async()=>{
+            try{
+                const respuestaUsers=await fetch("/lobby/users")
+                const respuestaAdmins=await fetch("/lobby/admins")
+                if(!respuestaUsers.ok||!respuestaAdmins.ok){
+                    throw new Error("Error al cargar las cuentas")
+                }
+                setUsuarios((await respuestaUsers.json()) as Cuenta[])
+                setAdmins((await respuestaAdmins.json()) as Cuenta[])
+            }catch(error){
+                console.error("Error al cargar usuarios",error)
+                alert("Intente nuevamente")
+            }finally{
+                setCargando(false)
+            }
+        }
+        cargarCuentas()
+    },[recarga])
+
+    const hacerVeterinario=async(id:number)=>{
+        if(!window.confirm("¿Asignar el rol de veterinario a este usuario?")){
+            return
+        }
+        try{
+            const idAdmin=localStorage.getItem("usuarioId")
+            if(idAdmin===null){
+                alert("Debe iniciar sesion nuevamente")
+                return
+            }
+            const respuesta=await fetch(`/administracion/set-veterinario/${id}?admin=${idAdmin}`,{
+                method:"PATCH"
+            })
+            if(!respuesta.ok){
+                throw new Error(`Error HTTP ${respuesta.status}`)
+            }
+            alert("Rol de veterinario asignado")
+            setRecarga(recarga+1)
+        }catch(error){
+            console.error("Error al asignar veterinario",error)
+            alert("No se pudo asignar como veterinario")
+        }
+    }
+
     return(
         <>
         <div className="admin-layout">
@@ -41,26 +100,30 @@ function PrincipalAdmin(){
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Cristian Vega</td>
-                                <td><span className="admin-rol rol-admin">Administrador</span></td>
-                            </tr>
-                            <tr>
-                                <td>Ricardo Yañez</td>
-                                <td><span className="admin-rol rol-vet">Veterinario</span></td>
-                            </tr>
-                            <tr>
-                                <td>Javiera Mardones</td>
-                                <td><span className="admin-rol rol-cliente">Cliente</span></td>
-                            </tr>
-                            <tr>
-                                <td>Carlos Gonzales</td>
-                                <td><span className="admin-rol rol-cliente">Cliente</span></td>
-                            </tr>
-                            <tr>
-                                <td>Luciano Jimenez</td>
-                                <td><span className="admin-rol rol-cliente">Cliente</span></td>
-                            </tr>
+                            {admins.map(admin=>(
+                                <tr key={"admin-"+admin.id}>
+                                    <td>{admin.nombre} {admin.apellido}</td>
+                                    <td><span className="admin-rol rol-admin">Administrador</span></td>
+                                </tr>
+                            ))}
+                            {usuarios.map(usuario=>(
+                                <tr key={"user-"+usuario.id}>
+                                    <td>{usuario.nombre} {usuario.apellido}</td>
+                                    <td>
+                                        {usuario.tipo?(
+                                            <span className="admin-rol rol-vet">Veterinario</span>
+                                        ):(
+                                            <>
+                                            <span className="admin-rol rol-cliente">Cliente</span>
+                                            <button className="admin-btn ms-2" onClick={()=>hacerVeterinario(usuario.id)}>Hacer veterinario</button>
+                                            </>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                            {cargando&&(
+                                <tr><td colSpan={2}>Cargando usuarios...</td></tr>
+                            )}
                         </tbody>
                     </table>
                 </div>

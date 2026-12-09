@@ -162,7 +162,7 @@ public class LogController {
             @ApiResponse(responseCode = "404", description = "Recurso no encontrado")
     })
     @GetMapping ("/log/{id}")
-    public ResponseEntity<Log> getLogById(@Parameter(description = "Id del registro de la bitácora") Integer id){
+    public ResponseEntity<Log> getLogById(Integer id){
         try {
             Log log=service.getLogById(id);
             if(log.equals(null)){
@@ -182,7 +182,7 @@ public class LogController {
             @ApiResponse(responseCode = "400", description = "Solicitud inválida")
     })
     @GetMapping ("/log/admin/{id}")
-    public ResponseEntity<List<Log>>getLogsByAdmin(@Parameter(description = "Id del administrador") Integer id){
+    public ResponseEntity<List<Log>>getLogsByAdmin(Integer id){
         try {
             List<Log> lista=service.getLogsByAdmin(id);
             if(lista.isEmpty()){
@@ -201,7 +201,7 @@ public class LogController {
             @ApiResponse(responseCode = "400", description = "Solicitud inválida")
     })
     @GetMapping ("/log/ruta/{id}")
-    public ResponseEntity<List<Log>>getLogdByRuta(@Parameter(description = "Nombre de la acción registrada en la bitácora (por ejemplo, setVet)") String ruta){
+    public ResponseEntity<List<Log>>getLogdByRuta(String ruta){
         try {
             List<Log> lista=service.getLogdByRuta(ruta);
             if(lista.isEmpty()){

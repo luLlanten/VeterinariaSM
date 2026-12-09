@@ -3,11 +3,13 @@ package com.veterinariasm.citas.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
 import com.veterinariasm.citas.client.ServicioClient;
 import com.veterinariasm.citas.client.UsuarioClient;
+import com.veterinariasm.citas.dto.CitaDetalleDTO;
 import com.veterinariasm.citas.dto.ServicioDTO;
 import com.veterinariasm.citas.dto.ServicioRegistroDTO;
 import com.veterinariasm.citas.dto.UsuarioDTO;
@@ -45,11 +47,31 @@ public class CitaService {
     public Cita crearCitaServicio(ServicioRegistroDTO servicioDTO){
         Cita cita = new Cita();
         cita.setVigencia(true);
-
-        CitaServicio citaServicio = new CitaServicio(servicioDTO.getServicio().getId(), cita);
-        citaServicioRepo.save(citaServicio);
         cita.setFecha(servicioDTO.getFecha());
-        return citaRepo.save(cita);
+        cita.setIdUsuario(servicioDTO.getUsuario().getId());
+        //primero se guarda la cita para que tenga id y despues se enlaza con el servicio
+        cita = citaRepo.save(cita);
+
+        CitaServicio citaServicio = new CitaServicio();
+        citaServicio.setServicioId(servicioDTO.getServicio().getId());
+        citaServicio.setCita(cita);
+        citaServicioRepo.save(citaServicio);
+        return cita;
+    }
+
+    @Schema (description = "metodo que entrega las citas de un usuario junto con el id del servicio pedido")
+    public List<CitaDetalleDTO> buscarDetallePorUsuario(Integer idUsuario){
+        List<CitaDetalleDTO> detalle = new ArrayList<>();
+        for (Cita cita : citaRepo.findByIdUsuario(idUsuario)){
+            CitaServicio citaServicio = citaServicioRepo.findByCita(cita);
+            detalle.add(new CitaDetalleDTO(
+                cita.getId(),
+                cita.getFecha(),
+                cita.getVigencia(),
+                citaServicio == null ? null : citaServicio.getServicioId()
+            ));
+        }
+        return detalle;
     }
 
     @Schema (description = "metodo que conecta el usuario con el servicio")
@@ -111,9 +133,8 @@ public class CitaService {
     @Schema (description = "metodo para eliminar cita")
     public void eliminarCita(Integer id){
         Cita cita = citaRepo.findById(id).get();
-        if (cita.getFecha().before(new Date())){
-            cita.setVigencia(false);
-            citaRepo.save(cita);
-        }
+        //cancelar deja la cita como no vigente, sin importar si la fecha ya paso
+        cita.setVigencia(false);
+        citaRepo.save(cita);
     }
 }

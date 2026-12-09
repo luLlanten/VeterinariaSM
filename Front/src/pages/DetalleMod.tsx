@@ -13,6 +13,7 @@ interface Serv{
 function DetalleMod(){
     const [servicio,setServicio]=useState<Serv>()
     const [cargando, setCargando] = useState(true)
+    const [precioNuevo, setPrecioNuevo] = useState("")
     const {id} = useParams();
     useEffect(()=>{
         const cargarProductos=async()=>{
@@ -34,6 +35,7 @@ function DetalleMod(){
     }
             const serv=(await respuesta2.json()) as Serv
             setServicio(serv)
+            setPrecioNuevo(String(serv.precio))
         }catch(error){
             console.error("Error al cargar producto",error)
             alert("Intente nuevamente")
@@ -42,8 +44,43 @@ function DetalleMod(){
         }
     }
     cargarProductos()
-})
+},[id])
     
+
+    const guardarCambios = async () => {
+        if (!servicio) return
+        const precio = Number(precioNuevo)
+        if (precioNuevo.trim() === "" || isNaN(precio) || precio < 0){
+            alert("Ingrese un precio valido")
+            return
+        }
+        const idAdmin = localStorage.getItem("usuarioId")
+        if (idAdmin === null){
+            alert("Debe iniciar sesion nuevamente")
+            return
+        }
+        try{
+            const respuesta = await fetch(`/administracion/update/serv?idAdmin=${idAdmin}`,{
+                method:"PUT",
+                headers:{ "Content-Type":"application/json" },
+                body: JSON.stringify({
+                    id: servicio.id,
+                    categoria: servicio.categoria,
+                    nombre: servicio.nombre,
+                    precio: precio,
+                    imagen: servicio.imagen
+                })
+            })
+            if (!respuesta.ok){
+                throw new Error(`Error HTTP ${respuesta.status}`)
+            }
+            setServicio({...servicio, precio: precio})
+            alert("Servicio actualizado")
+        }catch(error){
+            console.error("Error al actualizar servicio",error)
+            alert("No se pudo actualizar el servicio")
+        }
+    }
 
     return(
         <div className="admin-layout">
@@ -66,11 +103,20 @@ function DetalleMod(){
                             />
                             <h2 className="mb-2">{servicio.nombre}</h2>
                             <p className="fs-3 fw-bold mb-2" style={{color:"#33553A"}}>${servicio.precio}</p>
+                            <div className="row g-2 justify-content-center mb-3">
+                                <div className="col-6">
+                                    <label htmlFor="precioNuevo" className="form-label">Precio:</label>
+                                    <input id="precioNuevo" type="number" min={0} className="form-control" value={precioNuevo} onChange={(e) => setPrecioNuevo(e.target.value)}/>
+                                </div>
+                            </div>
+                            <button className="admin-btn me-2" onClick={guardarCambios}>
+                                Guardar cambios
+                            </button>
                             <button
                                 className="admin-btn me-2"
                                 onClick={() => fetch(`/catalogo/servicios/borrar/${id}`,{
                                     method:'DELETE'
-                                }).then(()=>alert("Objeto eliminado, vuelva a inicio para continuar"))
+                                }).then((respuesta)=>alert(respuesta.ok?"Objeto eliminado, vuelva a inicio para continuar":"No se pudo eliminar el objeto"))
                                 }
                             >
                                 Eliminar

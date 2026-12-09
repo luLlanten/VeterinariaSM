@@ -12,7 +12,7 @@ function FormularioMascota(){
     const[fechaNacimiento, setFechaNacimiento] = useState("");
     const[peso, setPeso] = useState("");
 
-    const guardar = (e: React.SubmitEvent<HTMLFormElement>) => {
+    const guardar = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         if (numeroFicha.trim() === ""){
@@ -58,7 +58,37 @@ function FormularioMascota(){
         if (!window.confirm("¿Deseas guardar la mascota?")){
             return;
         }
-        alert("Mascota guardada con éxito");
+        try{
+            // la mascota se crea junto con la ficha del cliente; aqui se actualizan sus datos clinicos (peso)
+            const respuestaFicha = await fetch(`/ficha/${numeroFicha}`);
+            if (!respuestaFicha.ok){
+                alert("No existe una ficha con ese numero");
+                return;
+            }
+            const ficha = (await respuestaFicha.json()) as { idMascota: number };
+            const respuestaMascota = await fetch(`/ficha/mascota/${ficha.idMascota}`);
+            if (!respuestaMascota.ok){
+                throw new Error(`Error HTTP ${respuestaMascota.status}`);
+            }
+            const mascota = (await respuestaMascota.json()) as { id: number; tamanio: number | null };
+            const respuesta = await fetch(`/ficha/editar-mascota/${mascota.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    id: mascota.id,
+                    activo: true,
+                    peso: parseFloat(peso.replace(",", ".")),
+                    tamanio: mascota.tamanio,
+                }),
+            });
+            if (!respuesta.ok){
+                throw new Error(`Error HTTP ${respuesta.status}`);
+            }
+            alert("Mascota guardada con éxito");
+        }catch(error){
+            console.error("Error al guardar la mascota", error);
+            alert("No se pudo guardar la mascota, intente nuevamente");
+        }
     }
 
     return(

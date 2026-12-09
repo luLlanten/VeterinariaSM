@@ -46,7 +46,7 @@ public class Mascota {
     @Schema (description = "fecha en la que se ingreso mascota")
     private Date fecha_ingreso;
 
-    @Column (nullable = false)
+    @Column
     @Schema (description = "fecha en la que se dara alta a la mascota")
     private Date fecha_alta;
 

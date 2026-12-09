@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import CampoInput from "../molecules/CampoInput";
 import { Link } from "react-router-dom";
 import type { SubmitEvent } from "react";
 
 function FormularioCitas(){
-    const [servicioDetectado, setServicioDetectado] = useState("");
+    const [servicioDetectado] = useState(localStorage.getItem("servicioSeleccionado") || "");
     const [fecha, setFecha] = useState("");
     const [hora, setHora] = useState("");
     const [ruta, setRuta] = useState("");
@@ -21,13 +21,6 @@ function FormularioCitas(){
         "16:30",
         "18:00"
     ];
-
-    useEffect(() => {
-        const servicioGuardado = localStorage.getItem("servicioSeleccionado");
-        if (servicioGuardado) {
-            setServicioDetectado(servicioGuardado);
-        }
-    }, []);
 
     const Agendar = async (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -51,14 +44,38 @@ function FormularioCitas(){
             return;
         }
 
+        const usuarioId = localStorage.getItem("usuarioId");
+        const servicioId = localStorage.getItem("servicioId");
+        if (usuarioId === null){
+            alert("Debe iniciar sesion para agendar una cita");
+            return;
+        }
+        if (servicioId === null){
+            alert("No se detectó ningún servicio seleccionado");
+            return;
+        }
+
         setEnviando(true);
 
         const fechaCompleta = `${fecha}T${hora}:00`;
-        localStorage.setItem("fechaCita", fechaCompleta);
-
-        alert(`Cita agendada para ${servicioDetectado} el ${fecha} a las ${hora} hrs`);
-        setRuta("/carrito");
-        setEnviando(false);
+        try{
+            const respuesta = await fetch(`/citas/crear/${usuarioId}/${servicioId}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(new Date(fechaCompleta).getTime()),
+            });
+            if (!respuesta.ok){
+                throw new Error(`Error HTTP ${respuesta.status}`);
+            }
+            localStorage.setItem("fechaCita", fechaCompleta);
+            alert(`Cita agendada para ${servicioDetectado} el ${fecha} a las ${hora} hrs`);
+            setRuta("/carrito");
+        }catch(error){
+            console.error("Error al agendar la cita", error);
+            alert("No se pudo agendar la cita, intente nuevamente");
+        }finally{
+            setEnviando(false);
+        }
     }
 
     return(

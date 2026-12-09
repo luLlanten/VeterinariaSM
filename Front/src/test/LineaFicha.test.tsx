@@ -18,6 +18,7 @@ test("El LineaFicha renderiza la etiqueta y permite cambiar su valor", () => {
     );
 
     const labelElement = screen.getByText("Diagnóstico");
+    expect(labelElement).toBeDefined();
     const inputElement = screen.getByRole("textbox");
 
     fireEvent.change(inputElement, { target: { value: "Sano" } });

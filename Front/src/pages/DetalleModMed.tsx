@@ -14,6 +14,8 @@ import { useEffect, useState } from "react";
 function DetalleModMed(){
     const [medicamento,setMedicamento]=useState<Med>()
     const [cargando, setCargando] = useState(true)
+    const [precioNuevo, setPrecioNuevo] = useState("")
+    const [stockNuevo, setStockNuevo] = useState("")
     const {id} = useParams();
     useEffect(()=>{
         const cargarProductos=async()=>{
@@ -35,6 +37,8 @@ function DetalleModMed(){
     }
             const med=(await respuesta1.json()) as Med
             setMedicamento(med)
+            setPrecioNuevo(String(med.precio))
+            setStockNuevo(String(med.cantidad))
         }catch(error){
             console.error("Error al cargar producto",error)
             alert("Intente nuevamente")
@@ -43,8 +47,49 @@ function DetalleModMed(){
         }
     }
     cargarProductos()
-})
+},[id])
     
+
+    const guardarCambios = async () => {
+        if (!medicamento) return
+        const precio = Number(precioNuevo)
+        const cantidad = Number(stockNuevo)
+        if (precioNuevo.trim() === "" || isNaN(precio) || precio < 0){
+            alert("Ingrese un precio valido")
+            return
+        }
+        if (stockNuevo.trim() === "" || !Number.isInteger(cantidad) || cantidad < 0){
+            alert("Ingrese un stock valido")
+            return
+        }
+        const idAdmin = localStorage.getItem("usuarioId")
+        if (idAdmin === null){
+            alert("Debe iniciar sesion nuevamente")
+            return
+        }
+        try{
+            const respuesta = await fetch(`/administracion/update/med?idAdmin=${idAdmin}`,{
+                method:"PUT",
+                headers:{ "Content-Type":"application/json" },
+                body: JSON.stringify({
+                    id: medicamento.id,
+                    categoria: medicamento.categoria,
+                    nombre: medicamento.nombre,
+                    precio: precio,
+                    cantidad: cantidad,
+                    imagen: medicamento.imagen
+                })
+            })
+            if (!respuesta.ok){
+                throw new Error(`Error HTTP ${respuesta.status}`)
+            }
+            setMedicamento({...medicamento, precio: precio, cantidad: cantidad})
+            alert("Medicamento actualizado")
+        }catch(error){
+            console.error("Error al actualizar medicamento",error)
+            alert("No se pudo actualizar el medicamento")
+        }
+    }
 
     return(
         <div className="admin-layout">
@@ -67,11 +112,24 @@ function DetalleModMed(){
                             />
                             <h2 className="mb-2">{medicamento.nombre}</h2>
                             <p className="fs-3 fw-bold mb-2" style={{color:"#33553A"}}>${medicamento.precio}</p>
+                            <div className="row g-2 justify-content-center mb-3">
+                                <div className="col-6">
+                                    <label htmlFor="precioNuevo" className="form-label">Precio:</label>
+                                    <input id="precioNuevo" type="number" min={0} className="form-control" value={precioNuevo} onChange={(e) => setPrecioNuevo(e.target.value)}/>
+                                </div>
+                                <div className="col-6">
+                                    <label htmlFor="stockNuevo" className="form-label">Stock:</label>
+                                    <input id="stockNuevo" type="number" min={0} className="form-control" value={stockNuevo} onChange={(e) => setStockNuevo(e.target.value)}/>
+                                </div>
+                            </div>
+                            <button className="admin-btn me-2" onClick={guardarCambios}>
+                                Guardar cambios
+                            </button>
                             <button
                                 className="admin-btn me-2"
                                 onClick={() => fetch(`/catalogo/medicamentos/borrar/${id}`,{
                                     method:'DELETE'
-                                }).then(()=>alert("Objeto eliminado, vuelva a inicio para continuar"))
+                                }).then((respuesta)=>alert(respuesta.ok?"Objeto eliminado, vuelva a inicio para continuar":"No se pudo eliminar el objeto"))
                                 }
                             >
                                 Eliminar
