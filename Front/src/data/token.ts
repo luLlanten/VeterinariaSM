@@ -86,3 +86,46 @@ export function instalarToken() {
         return respuesta;
     };
 }
+
+
+// ---------- Renovacion del token ----------
+// El token dura 120 minutos. Cuando quedan menos de 30 y el usuario estuvo activo, se pide uno nuevo al Back.
+const MINUTOS_ANTES = 30;
+let ultimaActividad = Date.now();
+
+function segundosRestantes(): number {
+    const datos = leerDatos();
+    if (datos === null) {
+        return 0;
+    }
+    return datos.exp - Date.now() / 1000;
+}
+
+async function renovarToken() {
+    try {
+        const respuesta = await fetch("/lobby/renovar", { method: "POST" });
+        if (!respuesta.ok) {
+            return;
+        }
+        const datos = await respuesta.json();
+        localStorage.setItem("token", datos.token);
+        localStorage.setItem("usuarioRol", datos.rol);
+    } catch (error) {
+        console.error("No se pudo renovar el token", error);
+    }
+}
+
+export function iniciarRenovacion() {
+    const marcarActividad = () => {
+        ultimaActividad = Date.now();
+    };
+    window.addEventListener("click", marcarActividad);
+    window.addEventListener("keydown", marcarActividad);
+    setInterval(() => {
+        const restante = segundosRestantes();
+        const activo = Date.now() - ultimaActividad < MINUTOS_ANTES * 60 * 1000;
+        if (restante > 0 && restante < MINUTOS_ANTES * 60 && activo) {
+            renovarToken();
+        }
+    }, 60 * 1000);
+}

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -80,6 +81,44 @@ public class Controller {
             }
             String token=jwtUtil.generar(admin.getId(), admin.getCorreo(), "ADMIN");
             return ResponseEntity.ok(new LoginRespuestaDTO(token, admin.getId(), admin.getNombre(), "ADMIN"));
+        }catch(Exception e){
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    @Operation(summary = "Renovar token", description = "Recibe un token vigente (header Authorization: Bearer ...) y devuelve uno nuevo con otra ventana de duración. Si el token venció, es inválido o la cuenta ya no está activa, responde 401.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Token renovado"),
+            @ApiResponse(responseCode = "401", description = "Token inválido, vencido o cuenta inactiva")
+    })
+    @PostMapping ("/renovar")
+    public ResponseEntity<LoginRespuestaDTO> renovar(@RequestHeader(value = "Authorization", required = false) String cabecera){
+        try{
+            if (cabecera==null || !cabecera.startsWith("Bearer ")){
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            JwtUtil.Datos datos=jwtUtil.validar(cabecera.substring(7));
+            if (datos==null){
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            String nombre;
+            String rol;
+            if ("ADMIN".equals(datos.rol)){
+                Admin admin=service.buscarAdmin(datos.id).orElse(null);
+                if (admin==null || !Boolean.TRUE.equals(admin.getActivo())){
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+                }
+                nombre=admin.getNombre();
+                rol="ADMIN";
+            }else{
+                User user=service.buscarUser(datos.id).orElse(null);
+                if (user==null || !Boolean.TRUE.equals(user.getActivo())){
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+                }
+                nombre=user.getNombre();
+                rol=Boolean.TRUE.equals(user.getTipo()) ? "VETERINARIO" : "CLIENTE";
+            }
+            String token=jwtUtil.generar(datos.id, datos.correo, rol);
+            return ResponseEntity.ok(new LoginRespuestaDTO(token, datos.id, nombre, rol));
         }catch(Exception e){
             return ResponseEntity.badRequest().build();
         }
