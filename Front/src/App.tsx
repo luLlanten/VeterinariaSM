@@ -122,10 +122,6 @@ function App() {
       path='/citas'
       element={<RutaProtegida rol="CLIENTE"><Citas/></RutaProtegida>}
       />
-      <Route
-      path='/citas'
-      element={<Citas/>}
-      />
     </Routes>
     </>
   )
