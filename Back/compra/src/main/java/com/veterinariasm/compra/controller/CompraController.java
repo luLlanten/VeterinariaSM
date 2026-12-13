@@ -49,10 +49,10 @@ public class CompraController {
         }
     }
 
-    @Operation(summary = "Realizar compra", description = "Genera la boleta, descuenta el stock de los medicamentos, devuelve los productos comprados y vacía el carrito.")
+    @Operation(summary = "Realizar compra", description = "Comprueba el stock de cada medicamento, genera la boleta, descuenta el stock y vacía el carrito. Si el carrito está vacío o el stock no alcanza responde 400 con el motivo.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Operación exitosa"),
-            @ApiResponse(responseCode = "404", description = "Recurso no encontrado")
+            @ApiResponse(responseCode = "400", description = "Solicitud inválida (por ejemplo, stock insuficiente)")
     })
     @PostMapping ("/comprar")
     public ResponseEntity<String> comprar(@RequestBody Carrito carrito){

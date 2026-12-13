@@ -69,7 +69,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
     //solo ADMIN
     private boolean soloAdmin(String metodo, String ruta) {
-        if (ruta.startsWith("/administracion/")) {
+        if (ruta.startsWith("/administracion/") || ruta.startsWith("/compra/admin/")) {
             return true;
         }
         if (ruta.startsWith("/catalogo/")) {

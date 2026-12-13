@@ -135,7 +135,7 @@ function FormularioProducto(){
                 <option value="Medicamento">Medicamento</option>
                 <option value="Servicio">Servicio</option>   
             </select>
-            {tipo==="Medicamento"&&!/^[0-9]+$/.test(precio)&&<>
+            {tipo==="Medicamento"&&<>
             <CampoInput
             etiqueta="Stock"
             tipo="text"

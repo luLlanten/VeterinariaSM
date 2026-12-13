@@ -48,7 +48,7 @@ public class Controller {
     @Autowired
     private LobbyService service;
 
-    @Operation(summary = "Iniciar sesión (usuario)", description = "Valida correo y contraseña de un cliente o veterinario. Devuelve true si son correctas y la cuenta está activa; false en caso contrario.")
+    @Operation(summary = "Iniciar sesión (usuario)", description = "Valida correo y contraseña de un cliente o veterinario. Si son correctas y la cuenta está activa devuelve un token JWT con el rol y los datos de la sesión; si no, responde 401.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Operación exitosa"),
             @ApiResponse(responseCode = "400", description = "Solicitud inválida")
