@@ -31,13 +31,14 @@ import com.veterinariasm.cliente_lobby.model.User;
 import com.veterinariasm.cliente_lobby.service.LobbyService;
 
 
+
 @RestController 
 @RequestMapping("/lobby") 
 @CrossOrigin (origins="http://localhost:5173")
 @Tag(name = "Usuarios y administradores", description = "Registro, inicio de sesión, perfil y recuperación de contraseña de clientes, veterinarios y administradores.")
 public class Controller {
     @Autowired
-    private LobbyService service;
+private LobbyService service;
 
     @Operation(summary = "Iniciar sesión (usuario)", description = "Valida correo y contraseña de un cliente o veterinario. Devuelve true si son correctas y la cuenta está activa; false en caso contrario.")
     @ApiResponses({
