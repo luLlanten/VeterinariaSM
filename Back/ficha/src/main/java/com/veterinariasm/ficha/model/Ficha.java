@@ -8,6 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -31,6 +32,7 @@ public class Ficha {
     @Schema (description = "fecha en la que se hizo la ficha")
     private Date fecha_ficha;
 
+    @Lob //Sirve para usar tipos de datos grande, en este caso, con el length=5000 se usara un TEXT en vez de VARCHAR
     @Column (nullable = false, length = 5000)
     @Schema (description = "antecedentes donde se ingresara los datos de la mascota")
     private String antecedentes;

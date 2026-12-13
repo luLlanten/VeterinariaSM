@@ -8,6 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -30,22 +31,27 @@ public class Necropsia {
     @Schema (description = "fecha en la que se hizo la necropsia")
     private Date fecha;
 
+    @Lob
     @Column (nullable = false, length = 10000)
     @Schema (description = "condicion corporal de la mascota que se pueden ver visualmente")
     private String condicion_corporal_visual;
 
+    @Lob
     @Column (nullable = false, length = 10000)
     @Schema (description = "grado de descomposicion de la mascota")
     private String grado_de_descomposicion;
 
+    @Lob
     @Column (nullable = false, length = 5000)
     @Schema (description = "antecedentes de la mascota")
     private String antecedentes;
 
+    @Lob
     @Column (nullable = false, length = 5000)
     @Schema (description = "examen interno de la mascota")
     private String examen;
 
+    @Lob
     @Column (nullable = false, length = 5000)
     @Schema (description = "muestras remitidas de la mascota")
     private String muestra_remitidas;
